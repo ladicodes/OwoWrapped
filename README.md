@@ -69,8 +69,8 @@ All screenshots use the built-in **fictional demo** or the **synthetic test fixt
 
 ## Features
 
-- **Nine-chapter story**: The Big Picture, Alert Season, Money Don Go, Small Small, Your Money Bestie, Always Online, The Hustle, Your Money Personality and Final Verdict. Tap, swipe or use the arrow keys.
-- **Ten money personalities**, including Data Minister, Enjoyment Minister, Sapa Strategist, Odogwu, Budget Boss and Lowkey Legend. Each has one published rule, and the story shows the numbers behind it.
+- **Nine-chapter story**: The Big Picture, Alert Season, Money Don Go, Small Small, Your Money Bestie, Always Online, The Hustle, Your Money Personality and Final Verdict. Tap, swipe or use the arrow keys. Most chapters slide; a few turn like a page, fold open like a receipt or open with a circular reveal, and the personality card flips over. Reduced-motion settings get simple fades.
+- **Ten money personalities**, kept secret until the end of your story. The reveal shows the exact numbers behind your result, and each personality's rule is published on the methodology page.
 - **Roast mode** (optional): playful lines built only from counts that were actually found in your statement.
 - **Several statements at once**: up to 12 files across banks. Overlapping periods from the same account are counted once, and transfers between your own accounts can be excluded after you review them.
 - **Share cards** in Story (9:16) and Square (1:1) formats, made on your device. Names, account numbers and references never appear on a card, and amounts are hidden unless you turn them on.
@@ -121,11 +121,11 @@ OwoWrapped is a static site. It has no backend, database, accounts or bank conne
 | | |
 | --- | --- |
 | **Processing** | Parsing and analysis run in the browser tab and its workers. PDF.js, Papa Parse, read-excel-file and all fonts are bundled with the site and served from its own domain. |
-| **Storage** | Statement data and results live only in memory. Nothing financial goes into localStorage, sessionStorage, IndexedDB, cookies, the Cache API or URLs. The only stored value is your analytics choice. |
+| **Storage** | Statement data and results live only in memory. Nothing financial goes into localStorage, sessionStorage, IndexedDB, cookies, the Cache API or URLs. The only value that can be stored is an analytics choice you make on the privacy page. |
 | **Network** | A Content Security Policy allows connections only to the site's own origin (`connect-src 'self'`). It is sent as an HTTP header and as a `<meta>` tag. |
 | **Untrusted input** | Statement text is rendered only as text, never as HTML. Error messages never include statement content. Nothing financial is written to the console. |
 | **Account numbers** | If a header shows an account number, it is immediately turned into a one-way fingerprint in memory. The fingerprint is used only to tell whether two files belong to the same account. |
-| **Analytics** | Optional, and off until you click **Allow**. Only anonymous page views for `/`, `/privacy` and `/methodology` are counted. Consent is re-checked on every event, and analytics is paused while a statement is being imported or results are on screen. No custom events are sent. |
+| **Analytics** | Cookieless, anonymous page views of `/`, `/privacy` and `/methodology` only, with no popup. On by default for most visitors. Off until opted in on the privacy page when the device's time zone is in Europe (checked locally, never sent). Always off with Global Privacy Control or Do Not Track. Paused completely while a statement is being imported or results are on screen. No custom events are sent, and it can be turned off on the privacy page. |
 
 These guarantees are covered by automated tests (see [Testing](#testing)). During each import and story run, the browser tests record every request, console message and storage area and check that no statement content leaks.
 
@@ -155,7 +155,7 @@ The full methodology is published in the app at `/methodology`.
 | Parsing | PDF.js (local worker), Papa Parse, read-excel-file (Web Worker build) |
 | Output | html-to-image for share cards, Web Audio API for sound |
 | Build and tests | Vite 8, Vitest, Playwright |
-| Hosting | Vercel (static), optional consent-gated Vercel Web Analytics |
+| Hosting | Vercel (static), privacy-preserving Vercel Web Analytics (page views only) |
 
 ```
 src/
@@ -178,7 +178,7 @@ src/
   workers/                 CSV/XLSX parsing off the main thread
   audio/                   Web Audio engine
   chapters/, components/   story chapters, import flow, share studio, info pages
-  analytics.ts             consent-gated analytics with page allow-list
+  analytics.ts             anonymous page views: allow-list, opt-out signals, opt-in regions
 e2e/                       Playwright browser tests
 tests/                     Vitest unit tests and synthetic fixtures
 scripts/                   fixture generator and a local vercel.json server
@@ -216,14 +216,14 @@ npm run build && npm run test:e2e         # browser tests against the production
 PW_SERVER=vercel npm run test:e2e         # same tests with vercel.json headers and rewrites applied locally
 ```
 
-**Unit tests (62)** cover:
+**Unit tests (63)** cover:
 - Money parsing and rounding, dates and categories.
 - CSV, PDF-layout and XLSX parsing.
 - Raw vs adjusted totals against hand-checked expected values.
 - Running-balance reconciliation.
 - Failed, pending and reversed rows; newest-first files.
 - Duplicate detection across same-bank accounts.
-- Currency separation, the XLSX zip-bomb guard and the analytics filter.
+- Currency separation, the XLSX zip-bomb guard, the analytics filter and opt-in regions.
 - Share-card redaction and personality rules.
 
 **Browser tests** run in Chromium on a desktop and a mobile (Pixel 7) profile. They cover:
@@ -231,7 +231,7 @@ PW_SERVER=vercel npm run test:e2e         # same tests with vercel.json headers 
 - Manual column mapping and malformed files.
 - Password-protected PDFs: wrong password, correct password, cancel, and the password not being kept anywhere.
 - The full demo story, roast and share export (PNG size and contents).
-- Audio lifecycle and analytics consent.
+- Audio lifecycle, and analytics: on by default with no popup, paused during processing, opt-in for European time zones, off with Global Privacy Control, and the opt-out control.
 - Routing, and horizontal overflow at 375, 390, 768 and 1440 px.
 - Security headers, caching and rewrites from `vercel.json` (with `PW_SERVER=vercel`).
 
@@ -242,9 +242,9 @@ Latest local run (6 December 2026):
 | Suite | Result |
 | --- | --- |
 | Type-check and production build | Pass |
-| Unit tests | 62 / 62 passed |
-| Browser tests (`vite preview`) | 26 passed, 12 skipped by design (desktop-only, mobile-only or server-specific) |
-| Browser tests (`PW_SERVER=vercel`) | 27 passed, 11 skipped by design |
+| Unit tests | 63 / 63 passed |
+| Browser tests (`vite preview`) | 27 passed, 13 skipped by design (desktop-only, mobile-only or server-specific) |
+| Browser tests (`PW_SERVER=vercel`) | 28 passed, 12 skipped by design |
 | `npm audit` | 0 vulnerabilities |
 
 All fixtures in `tests/fixtures/` are synthetic. The locked PDF fixture uses a test-only password that is written in `scripts/make-fixtures.mjs`.
@@ -260,7 +260,7 @@ The project deploys as a static site. `vercel.json` sets the build command, the 
 - Cross-Origin-Opener-Policy
 
 1. Import the repository in Vercel. The framework (Vite), build command and output directory are already set in `vercel.json`.
-2. Optional: enable **Web Analytics** in the project settings. Visitors are counted only after they click **Allow**.
+2. Optional: enable **Web Analytics** in the project settings. Only anonymous page views of public pages are counted, as described under [Privacy architecture](#privacy-architecture).
 3. Deploy a preview, then work through [docs/manual-testing-checklist.md](docs/manual-testing-checklist.md) on real devices before promoting it to production.
 
 Or from the command line: `npx vercel` for a preview, then `npx vercel --prod`.
