@@ -2,8 +2,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, ArrowUpRight, FileSpreadsheet, Lock, Play, Sparkles, Upload } from 'lucide-react'
 import type { View } from '../App'
 import { BANKS } from '../lib/banks'
-import { PERSONALITIES } from '../lib/personality'
-import { PersonalityMotif, Rings, Zigzag } from './Motifs'
+import { Rings, Zigzag } from './Motifs'
 import { PrivacyNotice } from './PrivacyNotice'
 import { Wordmark } from './Wordmark'
 
@@ -121,25 +120,33 @@ export function Home({ onStart, onDemo, onNavigate, hasResults, onResume }: { on
         </div>
       </section>
 
-      {/* PERSONALITIES */}
+      {/* PERSONALITY TEASER: outcomes stay secret until the story reveals them */}
       <section className="relative z-10 py-20" aria-labelledby="personas">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <p className="font-mono text-xs uppercase tracking-[0.25em] text-lime">Ten money personalities</p>
-          <h2 id="personas" className="mt-3 max-w-3xl text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">Which one <span className="font-serif font-normal italic text-lime">are you?</span></h2>
-        </div>
-        <div className="mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 sm:px-8 [scrollbar-width:thin]" tabIndex={0} aria-label="Money personalities">
-          {Object.values(PERSONALITIES).map((p, i) => (
-            <article key={p.id} className="relative flex h-80 w-60 shrink-0 snap-start flex-col justify-between overflow-hidden p-5" style={{ background: p.bg, color: p.fg }}>
-              <span className="font-mono text-xs opacity-70">{String(i + 1).padStart(2, '0')}/10</span>
-              <PersonalityMotif p={p} className="absolute -right-6 top-6 h-36 w-36 opacity-90" />
-              <div>
-                <h3 className="text-3xl font-extrabold leading-none tracking-tight">{p.name}</h3>
-                <p className="mt-2 font-serif text-lg italic leading-snug">{p.line}</p>
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-2">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.25em] text-lime">Ten money personalities</p>
+            <h2 id="personas" className="mt-3 max-w-xl text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
+              One of them <span className="font-serif font-normal italic text-lime">is you.</span>
+            </h2>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-paper/75">
+              No spoilers. Your statement decides which one you get, and it&apos;s revealed at the end of your story, with the exact reason why and a card made for the group chat.
+            </p>
+            <p className="mt-4 max-w-md text-sm text-paper/60">For fun. Not financial advice, and never a judgement of wealth or creditworthiness.</p>
+          </div>
+          <div className="relative mx-auto h-80 w-full max-w-md" aria-hidden>
+            {[-14, -7, 0, 7, 14].map((deg, i) => (
+              <div
+                key={deg}
+                className="absolute left-1/2 top-1/2 flex h-64 w-44 flex-col justify-between border border-paper/15 bg-ink-2 p-4 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.8)]"
+                style={{ transform: `translate(-50%, -50%) translateX(${(i - 2) * 38}px) rotate(${deg}deg)`, zIndex: i === 2 ? 5 : 5 - Math.abs(i - 2) }}
+              >
+                <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-paper/40">Owo · ??/10</span>
+                <span className={`self-center font-serif text-8xl italic leading-none ${i === 2 ? 'text-lime' : 'text-paper/15'}`}>?</span>
+                <span className="h-2 w-16 bg-paper/10" />
               </div>
-            </article>
-          ))}
+            ))}
+          </div>
         </div>
-        <p className="mx-auto mt-4 max-w-7xl px-5 text-sm text-paper/60 sm:px-8">For fun. Not financial advice, and never a judgement of wealth or creditworthiness.</p>
       </section>
 
       {/* PRIVACY */}
