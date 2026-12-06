@@ -12,9 +12,58 @@ import { Wordmark } from './Wordmark'
 
 const DURATION = 9000
 
+/**
+ * Chapter transitions. Most chapters keep the smooth slide; a few get a signature move.
+ * The effect is chosen by the chapter being entered, and the outgoing chapter exits to match.
+ * Exits are short so navigation never feels delayed. Reduced motion always gets a plain fade.
+ */
+type Fx = 'slide' | 'flip' | 'fold' | 'iris' | 'reveal'
+const FX: Partial<Record<string, Fx>> = { 'money-don-go': 'flip', 'money-bestie': 'fold', hustle: 'iris', personality: 'reveal', 'final-verdict': 'fold' }
+type FxCtx = { fx: Fx; dir: 1 | -1; reduce: boolean }
+const EASE = [0.16, 1, 0.3, 1] as const
+
+const stageVariants = {
+  enter: ({ fx, dir, reduce }: FxCtx) => {
+    if (reduce) return { opacity: 0 }
+    switch (fx) {
+      case 'flip': // page turn from the spine
+        return { opacity: 0, rotateY: 75 * dir, transformOrigin: dir > 0 ? '0% 50%' : '100% 50%' }
+      case 'fold': // unfolds downward like a printed receipt
+        return { opacity: 0, rotateX: -80, transformOrigin: '50% 0%' }
+      case 'iris':
+        return { opacity: 0, scale: 1.04 }
+      case 'reveal': // the face-down card turns over
+        return { opacity: 0, rotateY: -110, scale: 0.86, transformOrigin: '50% 50%' }
+      default:
+        return { opacity: 0, x: 40 * dir, scale: 0.98 }
+    }
+  },
+  center: ({ reduce }: FxCtx) => ({
+    opacity: 1, x: 0, scale: 1, rotateX: 0, rotateY: 0, rotate: 0, skewX: 0, borderRadius: '0%',
+    transition: { duration: reduce ? 0.15 : 0.55, ease: EASE },
+  }),
+  exit: ({ fx, dir, reduce }: FxCtx) => {
+    const t = { duration: reduce ? 0.12 : 0.22, ease: [0.4, 0, 1, 1] as const }
+    if (reduce) return { opacity: 0, transition: t }
+    switch (fx) {
+      case 'flip':
+        return { opacity: 0, rotateY: -60 * dir, transformOrigin: dir > 0 ? '100% 50%' : '0% 50%', transition: t }
+      case 'fold':
+        return { opacity: 0, rotateX: 55, transformOrigin: '50% 100%', transition: t }
+      case 'iris':
+        return { opacity: 0, scale: 0.95, transition: t }
+      case 'reveal': // crumple the outgoing page away before the big reveal
+        return { opacity: 0, scale: 0.3, rotate: -16 * dir, skewX: 12, borderRadius: '45%', transition: { ...t, duration: 0.3 } }
+      default:
+        return { opacity: 0, x: -40 * dir, scale: 0.98, transition: t }
+    }
+  },
+}
+
 export default function Story({ data, onReset, onNavigate, resumeAt = null, onPosition }: { data: Wrapped; onReset: () => void; onNavigate: (v: View) => void; resumeAt?: number | null; onPosition?: (i: number) => void }) {
   const [started, setStarted] = useState(resumeAt !== null)
   const [index, setIndex] = useState(resumeAt ?? 0)
+  const [dir, setDir] = useState<1 | -1>(1)
   const [paused, setPaused] = useState(false)
   const [holding, setHolding] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -32,6 +81,7 @@ export default function Story({ data, onReset, onNavigate, resumeAt = null, onPo
       if (next === index) return
       elapsed.current = 0
       setProgress(0)
+      setDir(next > index ? 1 : -1)
       setIndex(next)
       if (chapters[next].id === 'personality') audio.personality()
       else audio.transition()
@@ -158,9 +208,23 @@ export default function Story({ data, onReset, onNavigate, resumeAt = null, onPo
   }
 
   const Comp = chapter.Component
+  const fx: Fx = FX[chapter.id] ?? 'slide'
+  const fxCtx: FxCtx = { fx, dir, reduce: !!reduce }
   return (
-    <div className="fixed inset-0 overflow-hidden" style={{ background: chapter.bg(data), color: chapter.fg(data) }} data-testid="story" data-chapter={chapter.id}>
-      <div className="grain absolute inset-0" />
+    <div className="fixed inset-0 overflow-hidden" style={{ background: chapter.bg(data), color: chapter.fg(data), transition: reduce ? undefined : 'color 0.3s ease' }} data-testid="story" data-chapter={chapter.id}>
+      {/* background: cross-fades, or opens as a circle for cinematic chapters */}
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={chapter.id}
+          aria-hidden
+          className="absolute inset-0"
+          style={{ background: chapter.bg(data) }}
+          initial={reduce ? { opacity: 1 } : fx === 'iris' || fx === 'reveal' ? { clipPath: 'circle(0% at 50% 50%)', zIndex: 1 } : { opacity: 0, zIndex: 1 }}
+          animate={{ clipPath: 'circle(150% at 50% 50%)', opacity: 1, zIndex: 1, transition: { duration: reduce ? 0 : fx === 'iris' || fx === 'reveal' ? 0.7 : 0.4, ease: EASE } }}
+          exit={{ zIndex: 0, opacity: 0.99, transition: { duration: reduce ? 0 : 0.75 } }} // stays underneath while the next background opens
+        />
+      </AnimatePresence>
+      <div className="grain absolute inset-0 z-[2]" />
       {/* progress */}
       <div className="absolute inset-x-0 top-0 z-30 flex gap-1 px-3 pt-[max(env(safe-area-inset-top),0.75rem)]" aria-hidden>
         {chapters.map((c, i) => (
@@ -187,16 +251,17 @@ export default function Story({ data, onReset, onNavigate, resumeAt = null, onPo
       </div>
 
       {/* stage */}
-      <div className="absolute inset-0 z-10 touch-pan-y select-none" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => setHolding(false)} onPointerLeave={() => setHolding(false)}>
-        <AnimatePresence mode="wait">
+      <div className="absolute inset-0 z-10 touch-pan-y select-none [perspective:1400px]" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => setHolding(false)} onPointerLeave={() => setHolding(false)}>
+        <AnimatePresence mode="wait" custom={fxCtx}>
           <motion.section
             key={chapter.id}
             aria-roledescription="chapter"
             aria-label={chapter.title}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, x: 40, scale: 0.98 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, x: -40, scale: 0.98 }}
-            transition={{ duration: reduce ? 0.15 : 0.45, ease: [0.16, 1, 0.3, 1] }}
+            custom={fxCtx}
+            variants={stageVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
             className="mx-auto flex h-full max-w-3xl flex-col overflow-y-auto px-5 pb-28 pt-24 sm:px-10"
           >
             <Comp data={data} onShare={() => setSharing(true)} onReset={onReset} onReplay={() => goto(0)} onNavigate={onNavigate} />
