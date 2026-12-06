@@ -66,11 +66,12 @@ Formats: PDF · CSV · XLSX.
 ## 5. Privacy and analytics on the preview URL
 
 - [ ] DevTools → Network: import a statement and play the story. Only requests to the preview's own domain; **no** requests to `/_vercel/insights/*` while importing or viewing results.
-- [ ] Before choosing in the banner: no `/_vercel/insights/script.js` request.
-- [ ] "No thanks": no insights requests on any page.
-- [ ] "Allow" (Vercel Web Analytics enabled for the project): page views appear in the dashboard for `/`, `/privacy` and `/methodology` only.
-- [ ] Withdraw on the privacy page: no further page-view requests.
-- [ ] Application tab: localStorage holds only `owowrapped.analytics-consent`; no cookies, IndexedDB or Cache Storage entries.
+- [ ] No analytics popup appears on any page.
+- [ ] Default (non-European time zone, Vercel Web Analytics enabled): page views appear in the dashboard for `/`, `/privacy` and `/methodology` only.
+- [ ] Device time zone set to a European city: no `/_vercel/insights/*` request until "Allow" is clicked on the privacy page.
+- [ ] Browser with Global Privacy Control on (e.g. Brave, or Firefox with GPC enabled): no insights requests; the privacy page says the browser asked not to be tracked.
+- [ ] "Turn off" on the privacy page: no further page-view requests.
+- [ ] Application tab: localStorage is empty, or holds only `owowrapped.analytics-consent` after a choice on the privacy page; no cookies, IndexedDB or Cache Storage entries.
 - [ ] Response headers on `/` and `/privacy`: `content-security-policy` (incl. `frame-ancestors 'none'`), `x-content-type-options`, `referrer-policy: no-referrer`, `x-frame-options: DENY`, `permissions-policy`, `strict-transport-security` (added by Vercel).
 - [ ] Console: no CSP violations and no statement content.
 - [ ] Privacy notice visible on homepage, import screen, analysing screen, story start, first chapter (mobile) and final verdict.

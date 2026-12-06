@@ -35,7 +35,6 @@ test('audio: never before interaction, one context, stops on leave, closes on ex
   desktopOnly(info.project.name)
   await instrumentAudio(page)
   await page.goto('/')
-  await page.getByTestId('consent-decline').click()
   await page.getByTestId('cta-demo').click()
   await page.getByTestId('start-muted').click()
   await page.waitForTimeout(800)
@@ -101,8 +100,7 @@ const FAKE_INSIGHTS = `
   send();
 })();`
 
-test('analytics: nothing without consent; with consent only public page views, none during processing', async ({ page }, info) => {
-  desktopOnly(info.project.name)
+async function fakeInsights(page: Page) {
   const scriptLoads: string[] = []
   const beacons: string[] = []
   await page.route('**/_vercel/insights/script.js', (r) => {
@@ -113,23 +111,19 @@ test('analytics: nothing without consent; with consent only public page views, n
     beacons.push(r.request().postData() ?? '')
     return r.fulfill({ status: 204 })
   })
+  return { scriptLoads, beacons }
+}
 
-  // Declined: never loads.
-  await page.goto('/')
-  await page.getByTestId('consent-decline').click()
-  await page.getByRole('button', { name: 'Privacy', exact: true }).first().click()
-  await page.goto('/')
-  expect(scriptLoads).toHaveLength(0)
+test('analytics: automatic anonymous page views of public pages only, none during processing, opt-out works', async ({ page }, info) => {
+  desktopOnly(info.project.name)
+  const { scriptLoads, beacons } = await fakeInsights(page)
 
-  // Accept via the privacy page control.
-  await page.goto('/privacy')
-  await page.getByTestId('consent-control').getByRole('button', { name: 'Allow' }).click()
+  // Default (Lagos time zone, no browser opt-out signal): no popup, page view counted.
+  await page.goto('/')
+  await expect(page.getByTestId('cta-unwrap')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect.poll(() => scriptLoads.length).toBe(1)
   await expect.poll(() => beacons.length).toBeGreaterThan(0)
-
-  // Back to the homepage (a legitimate public page view), then measure from here.
-  await page.getByRole('button', { name: 'Back' }).first().click()
-  await expect(page.getByTestId('cta-unwrap')).toBeVisible()
   await page.waitForTimeout(300)
   const before = beacons.length
 
@@ -146,7 +140,7 @@ test('analytics: nothing without consent; with consent only public page views, n
   await page.waitForTimeout(500)
   expect(beacons.length).toBe(before)
 
-  // Back resumes the story (still no analytics); clearing then returns to the homepage, which may be counted.
+  // Back resumes the story (still no analytics); clearing returns to the homepage.
   await page.getByRole('button', { name: 'Back' }).first().click()
   await expect(page.getByTestId('story')).toHaveAttribute('data-chapter', 'final-verdict')
   expect(beacons.length).toBe(before)
@@ -155,13 +149,15 @@ test('analytics: nothing without consent; with consent only public page views, n
   // Once data is cleared, public pages are counted again.
   await page.getByRole('button', { name: 'Privacy', exact: true }).first().click()
   await expect.poll(() => beacons.length).toBeGreaterThan(before)
+  await expect(page.getByTestId('consent-status')).toContainText('on (anonymous page views)')
 
-  // Withdraw consent: further page views are dropped immediately.
+  // Turning it off on the privacy page drops further page views immediately.
   await page.getByTestId('consent-withdraw').click()
-  const afterWithdraw = beacons.length
+  await expect(page.getByTestId('consent-status')).toContainText('you turned it off')
+  const afterOff = beacons.length
   await page.getByRole('button', { name: 'Back' }).first().click()
   await page.waitForTimeout(400)
-  expect(beacons.length).toBe(afterWithdraw)
+  expect(beacons.length).toBe(afterOff)
 
   for (const b of beacons) {
     const e = JSON.parse(b)
@@ -171,19 +167,48 @@ test('analytics: nothing without consent; with consent only public page views, n
   }
 })
 
+test('analytics: opt-in for European time zones, off with Global Privacy Control', async ({ browser, baseURL }, info) => {
+  desktopOnly(info.project.name)
+  // Europe: nothing loads until the visitor turns it on from the privacy page.
+  const eu = await browser.newContext({ baseURL, timezoneId: 'Europe/Berlin' })
+  const p1 = await eu.newPage()
+  const f1 = await fakeInsights(p1)
+  await p1.goto('/')
+  await expect(p1.getByTestId('cta-unwrap')).toBeVisible()
+  await p1.waitForTimeout(600)
+  expect(f1.scriptLoads).toHaveLength(0)
+  await p1.goto('/privacy')
+  await expect(p1.getByTestId('consent-status')).toContainText('off until you turn it on')
+  await p1.getByTestId('consent-control').getByRole('button', { name: 'Allow' }).click()
+  await expect.poll(() => f1.scriptLoads.length).toBe(1)
+  await eu.close()
+
+  // Global Privacy Control: never loads, and the privacy page explains why.
+  const gpc = await browser.newContext({ baseURL, timezoneId: 'Africa/Lagos' })
+  await gpc.addInitScript(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }))
+  const p2 = await gpc.newPage()
+  const f2 = await fakeInsights(p2)
+  await p2.goto('/')
+  await expect(p2.getByTestId('cta-unwrap')).toBeVisible()
+  await p2.waitForTimeout(600)
+  expect(f2.scriptLoads).toHaveLength(0)
+  await p2.goto('/privacy')
+  await expect(p2.getByTestId('consent-status')).toContainText('browser asks not to be tracked')
+  await gpc.close()
+})
+
 test('routing: direct loads of /privacy and /methodology work', async ({ page }, info) => {
   desktopOnly(info.project.name)
   await page.goto('/methodology')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('How the numbers')
   await page.goto('/privacy')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Privacy')
-  await expect(page.getByText(/Vercel processes this separately/)).toBeVisible()
+  await expect(page.getByText(/Vercel processes these page views/)).toBeVisible()
 })
 
 test('share: exported PNGs have the right size and the default card carries no money', async ({ page }, info) => {
   desktopOnly(info.project.name)
   await page.goto('/')
-  await page.getByTestId('consent-decline').click()
   await page.getByTestId('cta-unwrap').click()
   await page.getByTestId('bank-other').click()
   await page.getByTestId('file-input').setInputFiles(fixture('synthetic-debit-credit.csv'))
@@ -242,7 +267,6 @@ for (const width of WIDTHS) {
     await page.waitForTimeout(1200)
     await overflow('home')
     await shot('home')
-    await page.getByTestId('consent-decline').click()
     await page.getByTestId('cta-unwrap').click()
     await page.getByTestId('bank-other').click()
     await page.getByTestId('file-input').setInputFiles([fixture('synthetic-debit-credit.csv'), fixture('synthetic-unmapped.csv')])

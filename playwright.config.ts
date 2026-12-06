@@ -10,7 +10,8 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: true,
   reporter: [['list']],
-  use: { baseURL: `http://localhost:${port}`, acceptDownloads: true },
+  // Lagos time zone: the main audience, where anonymous page views are on by default.
+  use: { baseURL: `http://localhost:${port}`, acceptDownloads: true, timezoneId: 'Africa/Lagos' },
   webServer: {
     command: vercelLike ? 'node scripts/serve-vercel-like.mjs' : 'npx vite preview --port 4173 --strictPort',
     url: `http://localhost:${port}`,

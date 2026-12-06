@@ -7,7 +7,10 @@ const ORIGIN = process.env.PW_SERVER === 'vercel' ? 'http://localhost:4174' : 'h
 const SECRETS = ['TEST FRIEND', 'TEST EMPLOYER', 'SYNTHETIC EMPLOYER', 'SYNTH PERSON', 'REF011', '422,527', 'Tolu Ade', 'Lagoonside', 'LAGOONSIDE', 'synthetic-debit-credit', 'synthetic-statement', 'synthetic-wallet', '250000', '250,000']
 
 interface Watch { requests: Request[]; console: string[]; pageErrors: string[] }
-function watch(page: Page): Watch {
+async function watch(page: Page): Promise<Watch> {
+  // Anonymous page-view analytics loads automatically in production builds. Locally the
+  // insights script does not exist, so answer 404 as an unconfigured server would.
+  await page.route('**/_vercel/insights/**', (r) => r.fulfill({ status: 404, body: '' }))
   const w: Watch = { requests: [], console: [], pageErrors: [] }
   page.on('request', (r) => w.requests.push(r))
   page.on('console', (m) => w.console.push(m.text()))
@@ -51,11 +54,6 @@ async function assertNoStoredData(page: Page) {
   expect(store.caches).toEqual([])
 }
 
-async function declineAnalytics(page: Page) {
-  const btn = page.getByTestId('consent-decline')
-  if (await btn.isVisible()) await btn.click()
-}
-
 async function uploadAs(page: Page, bank: string, files: string[]) {
   await page.getByTestId('cta-unwrap').click()
   await page.getByTestId(`bank-${bank}`).click()
@@ -63,13 +61,14 @@ async function uploadAs(page: Page, bank: string, files: string[]) {
 }
 
 test('homepage shows privacy promise, disclaimer and no external requests', async ({ page }) => {
-  const w = watch(page)
+  const w = await watch(page)
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Money came.')
   await expect(page.getByTestId('privacy-notice').first()).toContainText('No BVN. No PIN. No OTP. No signup.')
   await expect(page.getByText(/not affiliated with, endorsed by or sponsored by any bank, fintech or Spotify/)).toBeVisible()
-  await expect(page.getByTestId('consent-accept')).toBeVisible()
-  await declineAnalytics(page)
+  // No analytics popup: anonymous page views need no interruption.
+  await expect(page.getByTestId('consent-accept')).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('button', { name: 'Privacy', exact: true }).first().click()
   await expect(page).toHaveURL(/\/privacy$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Privacy')
@@ -77,9 +76,8 @@ test('homepage shows privacy promise, disclaimer and no external requests', asyn
 })
 
 test('CSV import: preview totals, story numbers, no leaks, reset clears', async ({ page }) => {
-  const w = watch(page)
+  const w = await watch(page)
   await page.goto('/')
-  await declineAnalytics(page)
   await uploadAs(page, 'gtbank', ['synthetic-debit-credit.csv'])
   await expect(page.getByTestId('file-ok')).toHaveText(/14 transactions/)
   await expect(page.getByText('₦550,000.00')).toBeVisible()
@@ -101,9 +99,8 @@ test('CSV import: preview totals, story numbers, no leaks, reset clears', async 
 })
 
 test('PDF import reads a text-based synthetic statement', async ({ page }) => {
-  const w = watch(page)
+  const w = await watch(page)
   await page.goto('/')
-  await declineAnalytics(page)
   await uploadAs(page, 'other', ['synthetic-statement.pdf'])
   await expect(page.getByTestId('file-ok')).toHaveText(/7 transactions/, { timeout: 20_000 })
   await expect(page.getByText('₦600,000.00')).toBeVisible()
@@ -112,9 +109,8 @@ test('PDF import reads a text-based synthetic statement', async ({ page }) => {
 })
 
 test('XLSX import and multi-file selection', async ({ page }) => {
-  const w = watch(page)
+  const w = await watch(page)
   await page.goto('/')
-  await declineAnalytics(page)
   await uploadAs(page, 'opay', ['synthetic-wallet.xlsx', 'synthetic-signed-amount.csv'])
   await expect(page.getByTestId('file-ok')).toHaveCount(2, { timeout: 20_000 })
   await expect(page.getByTestId('file-row').filter({ hasText: 'synthetic-wallet.xlsx' })).toContainText('7 transactions')
@@ -124,7 +120,6 @@ test('XLSX import and multi-file selection', async ({ page }) => {
 
 test('manual column mapping for an unrecognised layout', async ({ page }) => {
   await page.goto('/')
-  await declineAnalytics(page)
   await uploadAs(page, 'other', ['synthetic-unmapped.csv'])
   const editor = page.getByTestId('mapping-editor')
   await expect(editor).toBeVisible()
@@ -139,7 +134,6 @@ test('manual column mapping for an unrecognised layout', async ({ page }) => {
 
 test('malformed files show clear errors', async ({ page }) => {
   await page.goto('/')
-  await declineAnalytics(page)
   await page.getByTestId('cta-unwrap').click()
   await page.getByTestId('bank-other').click()
   await page.getByTestId('file-input').setInputFiles([
@@ -156,9 +150,8 @@ test('malformed files show clear errors', async ({ page }) => {
 })
 
 test('demo: nine chapters, keyboard + buttons, audio controls, roast, privacy-safe share', async ({ page }) => {
-  const w = watch(page)
+  const w = await watch(page)
   await page.goto('/')
-  await declineAnalytics(page)
   await page.getByTestId('cta-demo').click()
   await page.getByTestId('start-sound').click()
   const story = page.getByTestId('story')
@@ -210,7 +203,6 @@ test('mobile screenshots for visual review', async ({ page }, info) => {
   const dir = process.env.SHOT_DIR
   test.skip(!dir)
   await page.goto('/')
-  await declineAnalytics(page)
   await page.screenshot({ path: `${dir}/m-home.png` })
   await page.screenshot({ path: `${dir}/m-home-full.png`, fullPage: true })
   await page.getByTestId('cta-demo').click()

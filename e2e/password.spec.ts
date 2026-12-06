@@ -10,7 +10,6 @@ test('password-protected PDF: wrong password, correct password, nothing retained
   page.on('request', (r) => requests.push({ url: r.url(), body: r.postData() ?? '' }))
   page.on('console', (m) => consoleLines.push(m.text()))
   await page.goto('/')
-  await page.getByTestId('consent-decline').click()
   await page.getByTestId('cta-unwrap').click()
   await page.getByTestId('bank-other').click()
   await page.getByTestId('file-input').setInputFiles(locked)
@@ -51,7 +50,6 @@ test('password-protected PDF: wrong password, correct password, nothing retained
 
 test('password-protected PDF: cancel removes the file', async ({ page }) => {
   await page.goto('/')
-  await page.getByTestId('consent-decline').click()
   await page.getByTestId('cta-unwrap').click()
   await page.getByTestId('bank-other').click()
   await page.getByTestId('file-input').setInputFiles(locked)

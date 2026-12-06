@@ -81,3 +81,12 @@ it('reconciliation of the synthetic CSV fixture: every balance checks out, total
   expect(10_000_00 + net).toBe(422_527_45)
   expect(s.warnings.join(' ')).not.toMatch(/running balance does not match/)
 })
+
+it('analytics is opt-in only for European time zones', async () => {
+  const { consentRequired } = await import('../src/analytics')
+  expect(consentRequired('Africa/Lagos')).toBe(false)
+  expect(consentRequired('America/New_York')).toBe(false)
+  expect(consentRequired('Europe/London')).toBe(true)
+  expect(consentRequired('Europe/Berlin')).toBe(true)
+  expect(consentRequired('Atlantic/Canary')).toBe(true)
+})

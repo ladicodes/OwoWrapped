@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from 'motion/react'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { setAnalyticsSuspended } from './analytics'
 import { audio } from './audio/engine'
-import { ConsentBanner } from './components/ConsentBanner'
 import { Home } from './components/Home'
 import { Analyzing } from './components/Analyzing'
 import { buildDemo } from './lib/demo'
@@ -100,7 +99,6 @@ export function App() {
           </motion.div>
         </AnimatePresence>
       </Suspense>
-      {view === 'home' && <ConsentBanner onPrivacy={() => go('privacy')} />}
     </>
   )
 }

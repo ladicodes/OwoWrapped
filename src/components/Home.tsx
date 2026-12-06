@@ -156,7 +156,7 @@ export function Home({ onStart, onDemo, onNavigate, hasResults, onResume }: { on
               <li>— No backend, no database, no accounts. Nothing to hack because nothing is kept.</li>
               <li>— Files are read in memory and cleared when you start over or refresh.</li>
               <li>— We never ask for bank logins or connect to your bank.</li>
-              <li>— Optional visit counting is off unless you allow it, and never runs on your results.</li>
+              <li>— Anonymous, cookieless page counts for public pages only. Never on your statement or results, and you can turn it off.</li>
             </ul>
             <button onClick={() => onNavigate('privacy')} className="inline-flex items-center gap-2 font-bold text-lime underline underline-offset-4">Read the full privacy page <ArrowUpRight className="h-4 w-4" aria-hidden /></button>
           </div>

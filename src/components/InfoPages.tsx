@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { getConsent, setConsent, type Consent } from '../analytics'
+import { analyticsStatus, setConsent } from '../analytics'
 import type { View } from '../App'
 import { SMALL_THRESHOLD_MINOR } from '../lib/analyze'
 import { formatNaira } from '../lib/money'
@@ -48,7 +48,7 @@ function Privacy() {
       <Section title="What is stored">
         <ul>
           <li>Statement data and results are kept only in the page&apos;s memory. We do not use localStorage, sessionStorage, IndexedDB, cookies or caches for financial data.</li>
-          <li>The only thing saved in your browser is your analytics choice (allow / no thanks), so we don&apos;t ask again. It contains no financial information.</li>
+          <li>The only thing that can be saved in your browser is your analytics choice, and only if you change it below. It contains no financial information.</li>
           <li>Share images are generated on your device and only leave it if you choose to download or share them.</li>
         </ul>
       </Section>
@@ -56,15 +56,17 @@ function Privacy() {
         <ul>
           <li>Press <strong>Cancel &amp; clear</strong>, <strong>Exit</strong> (✕) or <strong>Start over &amp; clear</strong> — the data is dropped from memory.</li>
           <li>Refreshing or closing the tab also clears everything.</li>
-          <li>To remove the analytics choice, clear this site&apos;s data in your browser settings.</li>
+          <li>To remove a saved analytics choice, clear this site&apos;s data in your browser settings.</li>
         </ul>
       </Section>
-      <Section title="Website analytics (optional)">
+      <Section title="Website analytics">
         <ul>
-          <li>If — and only if — you click <strong>Allow</strong>, we load Vercel Web Analytics to count anonymous page views of the homepage, privacy page and methodology page. Vercel processes this separately from the local financial analysis, under its own privacy terms.</li>
-          <li>Analytics is switched off while you import a statement and while you view results. No custom events are sent.</li>
+          <li>We use Vercel Web Analytics to count anonymous page views of three public pages only: the homepage, this privacy page and the methodology page. It uses no cookies and stores no identifier on your device. Vercel processes these page views under its own privacy terms.</li>
+          <li><strong>Where it is on by default:</strong> for most visitors. <strong>Where it is off until you opt in:</strong> if your device&apos;s time zone is in Europe (EU/EEA, UK, Switzerland), where prior consent is commonly required. The time zone is checked on your device and never sent.</li>
+          <li>If your browser sends <strong>Global Privacy Control</strong> or <strong>Do Not Track</strong>, analytics stays off.</li>
+          <li>Analytics is paused completely while you import a statement and while results are open. No custom events are sent.</li>
           <li>Analytics never receives statement contents, file names, account details, amounts, transaction descriptions, counterparties, money personalities or any results. We never put financial information in URLs.</li>
-          <li>Choosing <strong>No thanks</strong> changes nothing about how the app works.</li>
+          <li>Turning it off changes nothing about how the app works.</li>
         </ul>
         <ConsentControl />
       </Section>
@@ -136,21 +138,32 @@ function Methodology() {
   )
 }
 
+const STATUS_TEXT = {
+  'default-on': 'on (anonymous page views)',
+  'chosen-on': 'on — you turned it on',
+  'chosen-off': 'off — you turned it off',
+  'browser-signal': 'off — your browser asks not to be tracked',
+  'opt-in-region': 'off until you turn it on',
+} as const
+
 function ConsentControl() {
-  const [c, setC] = useState<Consent>(getConsent)
+  const [status, setStatus] = useState(analyticsStatus)
   const choose = (v: 'granted' | 'denied') => {
     setConsent(v)
-    setC(v)
+    setStatus(analyticsStatus())
   }
+  const locked = status.reason === 'browser-signal'
   return (
     <div className="mt-4 flex flex-col gap-3 border-2 border-paper/20 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="consent-control">
       <p className="text-sm">
-        Your choice: <strong>{c === 'granted' ? 'visit counting allowed' : c === 'denied' ? 'no visit counting' : 'not chosen yet (off)'}</strong>
+        Visit counting: <strong data-testid="consent-status">{STATUS_TEXT[status.reason]}</strong>
       </p>
-      <div className="flex gap-2">
-        <button onClick={() => choose('granted')} aria-pressed={c === 'granted'} className={`border-2 px-3 py-1.5 text-sm font-bold ${c === 'granted' ? 'border-lime bg-lime text-ink' : 'border-paper/40'}`}>Allow</button>
-        <button onClick={() => choose('denied')} aria-pressed={c === 'denied'} className={`border-2 px-3 py-1.5 text-sm font-bold ${c === 'denied' ? 'border-lime bg-lime text-ink' : 'border-paper/40'}`} data-testid="consent-withdraw">No thanks</button>
-      </div>
+      {!locked && (
+        <div className="flex gap-2">
+          <button onClick={() => choose('granted')} aria-pressed={status.on} className={`border-2 px-3 py-1.5 text-sm font-bold ${status.on ? 'border-lime bg-lime text-ink' : 'border-paper/40'}`}>Allow</button>
+          <button onClick={() => choose('denied')} aria-pressed={!status.on} className={`border-2 px-3 py-1.5 text-sm font-bold ${!status.on ? 'border-lime bg-lime text-ink' : 'border-paper/40'}`} data-testid="consent-withdraw">Turn off</button>
+        </div>
+      )}
     </div>
   )
 }
