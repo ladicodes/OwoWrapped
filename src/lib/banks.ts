@@ -34,7 +34,7 @@ export const BANKS: BankInfo[] = [
   { id: 'kuda', name: 'Kuda', short: 'KDA', tone: '#40196D', support: 'generic', detect: [/\bkuda\s*(microfinance|mfb|bank)/i] },
   { id: 'moniepoint', name: 'Moniepoint', short: 'MNP', tone: '#0357EE', support: 'generic', detect: [/\bmoniepoint\b/i] },
   { id: 'sterling', name: 'Sterling / OneBank', short: 'STR', tone: '#DB353A', support: 'generic', detect: [/sterling\s*bank/i, /\bonebank\b/i] },
-  { id: 'other', name: 'Other banks', short: 'OTH', tone: '#C6FF3D', support: 'generic', detect: [] },
+  { id: 'other', name: 'Other banks', short: 'OTH', tone: '#C8E26B', support: 'generic', detect: [] },
 ]
 
 export function bankById(id: BankId): BankInfo {

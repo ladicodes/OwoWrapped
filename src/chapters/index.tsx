@@ -63,7 +63,7 @@ function BigPicture({ data }: ChapterProps) {
   const excludedTotal = s.excluded.duplicate + s.excluded.failed + s.excluded.reversed + s.excluded.internal
   return (
     <div className="relative flex flex-1 flex-col justify-center-safe">
-      <Rings color="#C6FF3D" className="pointer-events-none absolute -right-32 -top-10 w-[28rem] opacity-20" />
+      <Rings color="#C8E26B" className="pointer-events-none absolute -right-32 -top-10 w-[28rem] opacity-20" />
       <motion.div {...a(0.05)}><Kicker>{s.coverage ? `${prettyDate(s.coverage.start)} — ${prettyDate(s.coverage.end)} · ${s.coverage.days} days` : 'Your statements'}</Kicker></motion.div>
       <motion.h2 {...a(0.15)} className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">This much money <span className="font-serif font-normal italic text-lime">passed through</span> your hands:</motion.h2>
       <motion.p {...a(0.3)} className="mt-3 break-words text-[clamp(3rem,15vw,7.5rem)] font-extrabold leading-[0.9] tracking-[-0.04em] text-lime" data-testid="big-total">
@@ -283,14 +283,14 @@ function Hustle({ data }: ChapterProps) {
       <motion.div {...a(0.3)} className="mt-6" role="img" aria-label="Monthly money in versus money out chart">
         <svg viewBox={`0 0 ${s.monthly.length * 30} ${H + 18}`} className="h-48 w-full" preserveAspectRatio="none">
           <defs>
-            <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="5" fill="#C6FF3D" /></pattern>
+            <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="5" fill="#C8E26B" /></pattern>
           </defs>
           {s.monthly.map((m, i) => {
             const hi = (m.inMinor / max) * H
             const ho = (m.outMinor / max) * H
             return (
               <g key={m.month}>
-                <motion.rect x={i * 30 + 3} width="11" fill={m.partial ? 'url(#hatch)' : '#C6FF3D'} initial={{ y: H, height: 0 }} animate={{ y: H - hi, height: hi }} transition={{ delay: 0.4 + i * 0.06, duration: 0.6 }} />
+                <motion.rect x={i * 30 + 3} width="11" fill={m.partial ? 'url(#hatch)' : '#C8E26B'} initial={{ y: H, height: 0 }} animate={{ y: H - hi, height: hi }} transition={{ delay: 0.4 + i * 0.06, duration: 0.6 }} />
                 <motion.rect x={i * 30 + 15} width="11" fill="#F3EEE3" opacity={m.partial ? 0.45 : 0.9} initial={{ y: H, height: 0 }} animate={{ y: H - ho, height: ho }} transition={{ delay: 0.45 + i * 0.06, duration: 0.6 }} />
                 <text x={i * 30 + 15} y={H + 14} textAnchor="middle" fontSize="9" fill="currentColor" opacity="0.7" fontFamily="JetBrains Mono Variable, monospace">{monthLabel(m.month, true)}</text>
               </g>
@@ -412,12 +412,12 @@ function FinalVerdict({ data, onShare, onReset, onReplay, onNavigate }: ChapterP
 
 export const CHAPTERS: ChapterDef[] = [
   { id: 'big-picture', title: 'The Big Picture', bg: () => '#0A0A0A', fg: () => '#F3EEE3', tone: 'paper', Component: BigPicture },
-  { id: 'alert-season', title: 'Alert Season', bg: () => '#0F3D2E', fg: () => '#F3EEE3', tone: 'paper', Component: AlertSeason },
-  { id: 'money-don-go', title: 'Money Don Go', bg: () => '#FF4D2E', fg: () => '#0A0A0A', tone: 'ink', Component: MoneyDonGo },
-  { id: 'small-small', title: 'Small Small', bg: () => '#FFC21A', fg: () => '#0A0A0A', tone: 'ink', Component: SmallSmall },
-  { id: 'money-bestie', title: 'Your Money Bestie', bg: () => '#FF7AB6', fg: () => '#1A0710', tone: 'ink', Component: MoneyBestie },
-  { id: 'always-online', title: 'Always Online', bg: () => '#19D3C5', fg: () => '#04211F', tone: 'ink', Component: AlwaysOnline },
-  { id: 'hustle', title: 'The Hustle', bg: () => '#1C2B5A', fg: () => '#F3EEE3', tone: 'paper', Component: Hustle },
+  { id: 'alert-season', title: 'Alert Season', bg: () => '#173A2F', fg: () => '#F3EEE3', tone: 'paper', Component: AlertSeason },
+  { id: 'money-don-go', title: 'Money Don Go', bg: () => '#D9643F', fg: () => '#0A0A0A', tone: 'ink', Component: MoneyDonGo },
+  { id: 'small-small', title: 'Small Small', bg: () => '#E2B04A', fg: () => '#0A0A0A', tone: 'ink', Component: SmallSmall },
+  { id: 'money-bestie', title: 'Your Money Bestie', bg: () => '#DCA2AE', fg: () => '#1A0710', tone: 'ink', Component: MoneyBestie },
+  { id: 'always-online', title: 'Always Online', bg: () => '#86B9AA', fg: () => '#04211F', tone: 'ink', Component: AlwaysOnline },
+  { id: 'hustle', title: 'The Hustle', bg: () => '#1F2B47', fg: () => '#F3EEE3', tone: 'paper', Component: Hustle },
   {
     id: 'personality',
     title: 'Your Money Personality',

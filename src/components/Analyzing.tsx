@@ -19,7 +19,7 @@ export function Analyzing({ onDone, isDemo }: { onDone: () => void; isDemo: bool
   }, [onDone, reduce])
   return (
     <div className="grain relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-ink px-6 text-center text-paper" role="status" aria-live="polite">
-      <Rings color="#C6FF3D" className="absolute w-[min(90vw,34rem)] opacity-25" />
+      <Rings color="#C8E26B" className="absolute w-[min(90vw,34rem)] opacity-25" />
       <p className="relative font-mono text-xs uppercase tracking-[0.3em] text-lime">{isDemo ? 'Fictional demo' : 'Processing on your device'}</p>
       <div className="relative mt-6 h-28 sm:h-32">
         {STEPS.map((s, k) => (

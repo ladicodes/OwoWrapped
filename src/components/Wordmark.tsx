@@ -1,6 +1,6 @@
 /** Original OwoWrapped wordmark: two coin "o"s around a "w", plus an italic serif "wrapped". */
 export function Wordmark({ className = '', tone = 'lime' }: { className?: string; tone?: 'lime' | 'ink' | 'paper' }) {
-  const coin = tone === 'ink' ? '#0A0A0A' : tone === 'paper' ? '#F3EEE3' : '#C6FF3D'
+  const coin = tone === 'ink' ? '#0A0A0A' : tone === 'paper' ? '#F3EEE3' : '#C8E26B'
   const text = tone === 'ink' ? 'text-ink' : 'text-paper'
   return (
     <span className={`inline-flex items-baseline gap-[0.08em] font-display font-extrabold leading-none tracking-tight select-none ${text} ${className}`} aria-label="OwoWrapped">

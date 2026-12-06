@@ -41,7 +41,7 @@ export function Home({ onStart, onDemo, onNavigate, hasResults, onResume }: { on
 
       {/* HERO */}
       <section className="relative isolate z-10 mx-auto max-w-7xl px-5 pb-16 pt-6 sm:px-8 sm:pt-12">
-        <Rings color="#C6FF3D" className="pointer-events-none absolute -z-10 -right-40 -top-10 w-[34rem] opacity-[0.13] sm:-right-24 sm:w-[46rem] sm:opacity-20" />
+        <Rings color="#C8E26B" className="pointer-events-none absolute -z-10 -right-40 -top-10 w-[34rem] opacity-[0.13] sm:-right-24 sm:w-[46rem] sm:opacity-20" />
         <motion.p {...rise(0)} className="font-mono text-xs uppercase tracking-[0.25em] text-lime">2026 Money Wrapped · Naija edition</motion.p>
         <h1 className="display-xl mt-5 max-w-5xl">
           <motion.span {...rise(0.05)} className="block">Money came.</motion.span>
@@ -144,7 +144,7 @@ export function Home({ onStart, onDemo, onNavigate, hasResults, onResume }: { on
 
       {/* PRIVACY */}
       <section className="relative z-10 bg-forest" aria-labelledby="privacy-h">
-        <Zigzag color="#C6FF3D" className="h-6 w-full opacity-60" />
+        <Zigzag color="#C8E26B" className="h-6 w-full opacity-60" />
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-2">
           <div>
             <Lock className="h-10 w-10 text-lime" aria-hidden />
